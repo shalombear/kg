@@ -184,7 +184,7 @@ def extract_paths(html):
         path = unquote(href[6:].split('#', 1)[0])
         if path.startswith((
             'File:', 'Special:', 'Template:',
-            'Template_talk:', 'Wikipedia:'
+            'Template_talk:', 'Wikipedia:', 'Portal:'
         )):
             continue
         if path:
@@ -361,7 +361,7 @@ def patch_article(driver, path, incoming_paths, outgoing_paths):
 reader = ZimReader(str(zim_path))
 
 if __name__ == '__main__':
-    path = 'INDIA_bloc'
+    path = 'DC_(film)'
     html_path = supplement_path / f'{quote(path, safe="")}.html'
 
     if html_path.exists():
@@ -370,7 +370,7 @@ if __name__ == '__main__':
         html = get_article_html(path)
         html_path.write_text(html, encoding='utf-8')
 
-    incoming_paths = ['Neha_Bora']
+    incoming_paths = ['Heisenberg_(lyricist)']
     outgoing_paths = extract_paths(html)
 
     with connect_graph() as driver:
@@ -392,16 +392,20 @@ if __name__ == '__main__':
     with connect_graph() as driver:
         valid_resolved = validate_paths(driver, list(resolved_targets))
 
-    print('Unresolved ZIM paths:', sum(
-        target is None for target in zim_resolved.values()
-    ))
-
-    print('Unmatched targets:', len(
-        resolved_targets - valid_resolved
-    ))
-
     final_outgoing = valid_outgoing | valid_resolved
     final_outgoing.discard(path)
+
+    print(
+        'Unresolved ZIM paths:', sum(
+            target is None for target in zim_resolved.values()
+        )
+    )
+
+    print(
+        'Unmatched targets:', len(
+            resolved_targets - valid_resolved
+        )
+    )
 
     print('Final outgoing:', len(final_outgoing))
 
