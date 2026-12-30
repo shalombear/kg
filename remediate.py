@@ -366,7 +366,7 @@ if __name__ == '__main__':
     (supplement_path / f'{path}.html').write_text(
         html, encoding='utf-8'
     )
-    incoming paths = []
+    incoming_paths = []
     outgoing_paths = extract_paths(html)
 
     with connect_graph() as driver:
