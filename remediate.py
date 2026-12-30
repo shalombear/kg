@@ -200,9 +200,6 @@ def resolve_zim_path(path):
     except KeyError:
         return None
 
-    except KeyError:
-        return None
-
 def normalize_link(href, source_path, source_segments=None):
     path = href.split('#', 1)[0]
     if not path or path.lower().startswith(('http:', 'https:', 'geo:', '//')):
@@ -324,6 +321,45 @@ class ZimReader:
         self.path_cache[original_path] = original_path
         return original_path
 
+def apply_patch(tx, path, incoming_paths, outgoing_paths):
+    tx.run(
+        """
+        MERGE (a:Article {path: $path})
+        REMOVE a.zim_entry_id
+        """,
+        path=path
+    ).consume()
+    tx.run(
+        """
+        MATCH (target:Article {path: $path})
+        UNWIND $incoming_paths AS source_path
+        MATCH (source:Article {path: source_path})
+        MERGE (source)-[:LINKS_TO]->(target)
+        """,
+        path=path,
+        incoming_paths=incoming_paths
+    ).consume()
+    tx.run(
+        """
+        MATCH (source:Article {path: $path})
+        UNWIND $outgoing_paths AS target_path
+        MATCH (target:Article {path: target_path})
+        MERGE (source)-[:LINKS_TO]->(target)
+        """,
+        path=path,
+        outgoing_paths=outgoing_paths
+    ).consume()
+
+def patch_article(driver, path, incoming_paths, outgoing_paths):
+    incoming_paths = sorted(set(incoming_paths) - set(path))
+    outgoing_paths = sorted(set(outgoing_paths) - set(path))
+
+    with driver.session(database='neo4j') as session:
+        session.execute_write(
+            apply_patch, path, incoming_paths, outgoing_paths
+        )
+
+
 reader = ZimReader(str(zim_path))
 
 if __name__ == '__main__':
@@ -379,10 +415,23 @@ if __name__ == '__main__':
     with connect_graph() as driver:
         valid_resolved = validate_paths(driver, list(resolved_targets))
 
-    for path in sorted(resolved_targets - valid_resolved):
-        entry = reader.zim.get_entry_by_path(path)
-        content = bytes(entry.get_item().content).decode('utf-8')
+    print('Unresolved ZIM paths:', sum(
+        target is None for target in zim_resolved.values()
+    ))
 
-        print(path)
-        print(content[:500])
-        print()
+    print('Unmatched targets:', len(
+        resolved_targets - valid_resolved
+    ))
+
+    final_outgoing = valid_outgoing | valid_resolved
+    final_outgoing.discard('Turkey')
+
+    print('Final outgoing:', len(final_outgoing))
+
+    # with connect_graph() as driver:
+    #     patch_article(
+    #         driver,
+    #         'Turkey',
+    #         valid_incoming,
+    #         final_outgoing
+    #     )
