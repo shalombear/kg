@@ -361,7 +361,7 @@ def patch_article(driver, path, incoming_paths, outgoing_paths):
 reader = ZimReader(str(zim_path))
 
 if __name__ == '__main__':
-    path = 'King_(soundtrack)'
+    path = 'INDIA_bloc'
     html_path = supplement_path / f'{quote(path, safe="")}.html'
 
     if html_path.exists():
@@ -370,7 +370,7 @@ if __name__ == '__main__':
         html = get_article_html(path)
         html_path.write_text(html, encoding='utf-8')
 
-    incoming_paths = ['Emiway_Bantai']
+    incoming_paths = ['Neha_Bora']
     outgoing_paths = extract_paths(html)
 
     with connect_graph() as driver:
@@ -408,6 +408,9 @@ if __name__ == '__main__':
     for target, resolved in zim_resolved.items():
         if resolved is None:
             print('Unresolved: ', target)
+
+    print(resolve_paths([path]))
+    print('Outgoing targets:', final_outgoing)
     #
     # with connect_graph() as driver:
     #     patch_article(
