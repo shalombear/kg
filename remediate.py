@@ -361,7 +361,7 @@ def patch_article(driver, path, incoming_paths, outgoing_paths):
 reader = ZimReader(str(zim_path))
 
 if __name__ == '__main__':
-    path = 'Emiway_Bantai'
+    path = 'Neha_Bora'
     html_path = supplement_path / f'{path}.html'
 
     if html_path.exists():
@@ -370,7 +370,10 @@ if __name__ == '__main__':
         html = get_article_html(path)
         html_path.write_text(html, encoding='utf-8')
 
-    incoming_paths = ['2026_Delhi_Jantar_Mantar_protests']
+    incoming_paths = [
+        '2026_Delhi_Jantar_Mantar_protests',
+        '2026_anti-CEC_protests'
+    ]
     outgoing_paths = extract_paths(html)
 
     with connect_graph() as driver:
