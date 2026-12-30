@@ -196,12 +196,9 @@ def extract_paths(html):
 
 def resolve_zim_path(path):
     try:
-        entry = zim.get_entry_by_path(path)
-
-        while entry.is_redirect:
-            entry = entry.get_redirect_entry()
-
-        return entry.path
+        return reader.resolve_path(path)
+    except KeyError:
+        return None
 
     except KeyError:
         return None
