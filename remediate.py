@@ -1,7 +1,7 @@
 import re
 import sqlite3
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 import keyring
 import requests
@@ -361,8 +361,8 @@ def patch_article(driver, path, incoming_paths, outgoing_paths):
 reader = ZimReader(str(zim_path))
 
 if __name__ == '__main__':
-    path = 'Ritika_Chopra'
-    html_path = supplement_path / f'{path}.html'
+    path = '2026_SIR/CEC_Row'
+    html_path = supplement_path / f'{quote(path, safe="")}.html'
 
     if html_path.exists():
         html = html_path.read_text(encoding='utf-8')
