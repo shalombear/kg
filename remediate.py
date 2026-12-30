@@ -361,7 +361,7 @@ def patch_article(driver, path, incoming_paths, outgoing_paths):
 reader = ZimReader(str(zim_path))
 
 if __name__ == '__main__':
-    path = '2026_anti-CEC_protests'
+    path = 'Emiway_Bantai'
     html_path = supplement_path / f'{path}.html'
 
     if html_path.exists():
