@@ -380,7 +380,7 @@ if __name__ == '__main__':
         valid_resolved = validate_paths(driver, list(resolved_targets))
 
     for path in sorted(resolved_targets - valid_resolved):
-        entry = zim.get_entry_by_path(path)
+        entry = reader.zim.get_entry_by_path(path)
         content = bytes(entry.get_item().content).decode('utf-8')
 
         print(path)
