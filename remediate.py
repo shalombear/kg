@@ -1,8 +1,6 @@
 import re
 import sqlite3
 from pathlib import Path
-import json
-from time import sleep
 from urllib.parse import unquote
 
 import keyring
@@ -180,7 +178,7 @@ def extract_paths(html):
     for link in content.css('a[href]'):
         href = link.attributes['href']
 
-        if not href.startswith('/wiki'):
+        if not href.startswith('/wiki/'):
             continue
 
         path = unquote(href[6:].split('#', 1)[0])
@@ -351,8 +349,8 @@ def apply_patch(tx, path, incoming_paths, outgoing_paths):
     ).consume()
 
 def patch_article(driver, path, incoming_paths, outgoing_paths):
-    incoming_paths = sorted(set(incoming_paths) - set(path))
-    outgoing_paths = sorted(set(outgoing_paths) - set(path))
+    incoming_paths = sorted(set(incoming_paths) - {path})
+    outgoing_paths = sorted(set(outgoing_paths) - {path})
 
     with driver.session(database='neo4j') as session:
         session.execute_write(
@@ -363,37 +361,12 @@ def patch_article(driver, path, incoming_paths, outgoing_paths):
 reader = ZimReader(str(zim_path))
 
 if __name__ == '__main__':
-    paths = get_missing_paths()
-    # result = resolve_paths(paths)
-    # with open('resolution_cache.json', 'w', encoding='utf-8') as f:
-    #     json.dump(result, f, ensure_ascii=False)
-
-    # html = get_article_html('Turkey')
-    # with open('turkey_cache.json', 'w', encoding='utf-8') as f:
-    #     json.dump(html, f, ensure_ascii=False)
-
-    with open('turkey_cache.json', 'r', encoding='utf-8') as f:
-        html = json.load(f)
-
-    with open('resolution_cache.json', encoding='utf-8') as f:
-        result = json.load(f)
-
-    # unavailable_results = []
-    # for batch in batches:
-    #     unavailable_results.append(resolve_paths(batch))
-    #     sleep(0.5)
-    #
-    # with open('unavailable_cache.json', 'w', encoding='utf-8') as f:
-    #     json.dump(unavailable_results, f, ensure_ascii=False)
-
-    resolved, unresolved = parse_resolution(paths, result)
-
-    turkey_paths = [
-        source for source, target in resolved.items()
-        if target == 'Turkey'
-    ]
-
-    incoming_paths = get_incoming_paths(turkey_paths)
+    path = 'Abolfazl_Rahmani'
+    html = get_article_html(path)
+    (supplement_path / f'{path}.html').write_text(
+        html, encoding='utf-8'
+    )
+    incoming paths = []
     outgoing_paths = extract_paths(html)
 
     with connect_graph() as driver:
@@ -403,8 +376,8 @@ if __name__ == '__main__':
     unmatched_outgoing = outgoing_paths - valid_outgoing
 
     zim_resolved = {
-        path: resolve_zim_path(path)
-        for path in unmatched_outgoing
+        target: resolve_zim_path(path)
+        for target in unmatched_outgoing
     }
 
     resolved_targets = {
@@ -424,14 +397,6 @@ if __name__ == '__main__':
     ))
 
     final_outgoing = valid_outgoing | valid_resolved
-    final_outgoing.discard('Turkey')
+    final_outgoing.discard(path)
 
     print('Final outgoing:', len(final_outgoing))
-
-    # with connect_graph() as driver:
-    #     patch_article(
-    #         driver,
-    #         'Turkey',
-    #         valid_incoming,
-    #         final_outgoing
-    #     )
