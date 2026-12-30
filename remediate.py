@@ -361,11 +361,15 @@ def patch_article(driver, path, incoming_paths, outgoing_paths):
 reader = ZimReader(str(zim_path))
 
 if __name__ == '__main__':
-    path = 'Abolfazl_Rahmani'
-    html = get_article_html(path)
-    (supplement_path / f'{path}.html').write_text(
-        html, encoding='utf-8'
-    )
+    path = 'Baby_Do_Die_Do'
+    html_path = supplement_path / f'{path}.html'
+
+    if html_path.exists():
+        html = html_path.read_text(encoding='utf-8')
+    else:
+        html = get_article_html(path)
+        html_path.write_text(html, encoding='utf-8')
+
     incoming_paths = []
     outgoing_paths = extract_paths(html)
 
@@ -376,7 +380,7 @@ if __name__ == '__main__':
     unmatched_outgoing = outgoing_paths - valid_outgoing
 
     zim_resolved = {
-        target: resolve_zim_path(path)
+        target: resolve_zim_path(target)
         for target in unmatched_outgoing
     }
 
@@ -400,3 +404,16 @@ if __name__ == '__main__':
     final_outgoing.discard(path)
 
     print('Final outgoing:', len(final_outgoing))
+
+    for target, resolved in zim_resolved.items():
+        if resolved is None:
+            print('Unresolved: ', target)
+
+    with connect_graph() as driver:
+        patch_article(
+            driver,
+            path,
+            valid_incoming,
+            final_outgoing
+        )
+
