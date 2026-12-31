@@ -1,4 +1,5 @@
 import re
+import json
 import sqlite3
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -184,7 +185,8 @@ def extract_paths(html):
         path = unquote(href[6:].split('#', 1)[0])
         if path.startswith((
             'File:', 'Special:', 'Template:',
-            'Template_talk:', 'Wikipedia:', 'Portal:'
+            'Template_talk:', 'Wikipedia:', 'Portal:',
+            'Category:', 'Help:'
         )):
             continue
         if path:
@@ -361,66 +363,23 @@ def patch_article(driver, path, incoming_paths, outgoing_paths):
 reader = ZimReader(str(zim_path))
 
 if __name__ == '__main__':
-    path = 'DC_(film)'
-    html_path = supplement_path / f'{quote(path, safe="")}.html'
-
-    if html_path.exists():
-        html = html_path.read_text(encoding='utf-8')
-    else:
-        html = get_article_html(path)
-        html_path.write_text(html, encoding='utf-8')
-
-    incoming_paths = ['Heisenberg_(lyricist)']
-    outgoing_paths = extract_paths(html)
-
-    with connect_graph() as driver:
-        valid_incoming = validate_paths(driver, incoming_paths)
-        valid_outgoing = validate_paths(driver, list(outgoing_paths))
-
-    unmatched_outgoing = outgoing_paths - valid_outgoing
-
-    zim_resolved = {
-        target: resolve_zim_path(target)
-        for target in unmatched_outgoing
-    }
-
-    resolved_targets = {
-        target for target in zim_resolved.values()
-        if target is not None
-    }
-
-    with connect_graph() as driver:
-        valid_resolved = validate_paths(driver, list(resolved_targets))
-
-    final_outgoing = valid_outgoing | valid_resolved
-    final_outgoing.discard(path)
-
-    print(
-        'Unresolved ZIM paths:', sum(
-            target is None for target in zim_resolved.values()
-        )
+    paths = json.loads(
+        Path('unresolved_paths.json').read_text(encoding='utf-8')
     )
 
-    print(
-        'Unmatched targets:', len(
-            resolved_targets - valid_resolved
+    with connect_graph() as driver:
+        _, summary, _ = driver.execute_query(
+            """
+            UNWIND $paths AS path
+            MATCH (a:Article {path: path})
+            WHERE a.zim_entry_id IS NOT NULL
+              AND NOT (a)-[:LINKS_TO]->()
+            DETACH DELETE a
+            """,
+            paths=paths,
+            database_='neo4j'
         )
-    )
 
-    print('Final outgoing:', len(final_outgoing))
-
-    for target, resolved in zim_resolved.items():
-        if resolved is None:
-            print('Unresolved: ', target)
-
-    print(resolve_paths([path]))
-    print('Outgoing targets:', final_outgoing)
-    #
-    # with connect_graph() as driver:
-    #     patch_article(
-    #         driver,
-    #         path,
-    #         valid_incoming,
-    #         final_outgoing
-    #     )
-
+    print('Deleted nodes:', summary.counters.nodes_deleted)
+    print('Deleted relationships:',
+          summary.counters.relationships_deleted)
